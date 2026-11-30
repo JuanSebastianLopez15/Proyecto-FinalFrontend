@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, OnDestroy, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Plato } from '../../modelos/plato';
 import { Pedido } from '../../modelos/pedido';
@@ -7,13 +7,22 @@ import { PedidoService } from '../../servicios/pedido.service';
 import { UbicacionService } from '../../servicios/ubicacion.service';
 import { RESTAURANTE } from '../../modelos/restaurante';
 
+type EstadoPedido = 'Iniciado' | 'En camino' | 'En la puerta';
+
+interface PedidoActivo {
+  id: number;
+  pedido: Pedido;
+  estado: EstadoPedido;
+  segundos: number;
+}
+
 @Component({
   selector: 'app-domicilio',
   imports: [ReactiveFormsModule],
   templateUrl: './domicilio.html',
   styleUrl: './domicilio.css',
 })
-export class Domicilio {
+export class Domicilio implements OnDestroy {
   private platoService = inject(PlatoService);
   pedidoService = inject(PedidoService);
   private ubicacionService = inject(UbicacionService);
@@ -22,8 +31,12 @@ export class Domicilio {
   platos = this.platoService.obtenerTodos();
   platoArrastrado = signal<number | null>(null);
   zonaActiva = signal(false);
-  pedidoCreado = signal<Pedido | null>(null);
+  pedidosActivos = signal<PedidoActivo[]>([]);
   enviando = signal(false);
+
+  estados: EstadoPedido[] = ['Iniciado', 'En camino', 'En la puerta'];
+  private siguienteId = 1;
+  private temporizador?: ReturnType<typeof setInterval>;
 
   form = this.fb.nonNullable.group({
     cliente: ['', [Validators.required, Validators.minLength(3)]],
@@ -70,14 +83,22 @@ export class Domicilio {
   }
 
   async confirmarPedido(): Promise<void> {
-    if (this.form.invalid || !this.pedidoService.hayPlatos()) {
+    if (
+      this.form.invalid ||
+      !this.pedidoService.hayPlatos() ||
+      this.pedidosActivos().length >= 3
+    ) {
       this.form.markAllAsTouched();
       return;
     }
     this.enviando.set(true);
     const distancia = await this.calcularDistancia();
     const pedido = this.pedidoService.crearPedido(this.form.getRawValue(), distancia);
-    this.pedidoCreado.set(pedido);
+    this.pedidosActivos.update((pedidos) => [
+      ...pedidos,
+      { id: this.siguienteId++, pedido: pedido, estado: 'Iniciado', segundos: 30 },
+    ]);
+    this.iniciarSeguimiento();
     this.form.reset();
     this.enviando.set(false);
   }
@@ -92,7 +113,42 @@ export class Domicilio {
     }
   }
 
-  nuevoPedido(): void {
-    this.pedidoCreado.set(null);
+  private iniciarSeguimiento(): void {
+    if (this.temporizador) {
+      return;
+    }
+
+    this.temporizador = setInterval(() => {
+      this.pedidosActivos.update((pedidos) =>
+        pedidos.map((activo) => {
+          if (activo.estado === 'En la puerta') {
+            return activo;
+          }
+          if (activo.segundos > 1) {
+            return { ...activo, segundos: activo.segundos - 1 };
+          }
+          const indice = this.estados.indexOf(activo.estado);
+          return {
+            ...activo,
+            estado: this.estados[indice + 1],
+            segundos: 30,
+          };
+        })
+      );
+    }, 1000);
+  }
+
+  voyPorElPedido(id: number): void {
+    this.pedidosActivos.update((pedidos) =>
+      pedidos.filter((activo) => activo.id !== id)
+    );
+    if (this.pedidosActivos().length === 0) {
+      clearInterval(this.temporizador);
+      this.temporizador = undefined;
+    }
+  }
+
+  ngOnDestroy(): void {
+    clearInterval(this.temporizador);
   }
 }

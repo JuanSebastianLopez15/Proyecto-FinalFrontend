@@ -48,13 +48,13 @@
         </p>
       }
 
-      <!-- Enlace para consultar la ubicacion en OpenStreetMap -->
+      <!-- Enlace con la ruta completa en OpenStreetMap -->
       <a
-        [href]="'https://www.openstreetmap.org/?mlat=' + coordenadas()?.lat + '&mlon=' + coordenadas()?.lng + '#map=17/' + coordenadas()?.lat + '/' + coordenadas()?.lng"
+        [href]="rutaUrl()"
         target="_blank"
         rel="noopener noreferrer"
       >
-        Ver mi ubicacion en el mapa
+        Ver la ruta al restaurante en el mapa
       </a>
 
     </div>

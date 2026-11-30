@@ -77,22 +77,41 @@
     </div>
   </div>
 
-  @if (pedidoCreado()) {
-    <div class="confirmacion" role="status">
-      <h2>¡Pedido recibido!</h2>
-      <p>
-        Pedido n.º {{ pedidoCreado()?.id }} para {{ pedidoCreado()?.cliente }},
-        en {{ pedidoCreado()?.direccion }}.
-        Total: $ {{ pedidoCreado()?.total?.toLocaleString('es-CO') }}.
-      </p>
-      @if (pedidoCreado()?.distanciaKm !== null) {
-        <p>Estás a {{ pedidoCreado()?.distanciaKm?.toLocaleString('es-CO') }} km del restaurante.</p>
-      } @else {
-        <p>No pudimos obtener tu ubicación, así que el pedido quedó sin la distancia.</p>
+  @if (pedidosActivos().length > 0) {
+    <div class="pedidos-activos">
+      @for (activo of pedidosActivos(); track activo.id) {
+        <div class="confirmacion" role="status">
+          <h2>¡Pedido recibido! N.º {{ activo.id }}</h2>
+          <p>
+            Para {{ activo.pedido.cliente }}, en {{ activo.pedido.direccion }}.
+            Total: $ {{ activo.pedido.total.toLocaleString('es-CO') }}.
+          </p>
+          @if (activo.pedido.distanciaKm !== null) {
+            <p>Estás a {{ activo.pedido.distanciaKm.toLocaleString('es-CO') }} km del restaurante.</p>
+          } @else {
+            <p>No pudimos obtener tu ubicación, así que el pedido quedó sin la distancia.</p>
+          }
+
+          <div class="seguimiento" aria-live="polite">
+            <h3>Estado del pedido</h3>
+            <div class="pasos">
+              @for (paso of estados; track paso) {
+                <span class="paso" [class.activo]="activo.estado === paso">{{ paso }}</span>
+              }
+            </div>
+            @if (activo.estado !== 'En la puerta') {
+              <p class="temporizador">Siguiente estado en {{ activo.segundos }} s</p>
+            } @else {
+              <p class="temporizador">El pedido está en la puerta</p>
+              <button type="button" class="boton" (click)="voyPorElPedido(activo.id)">Voy por el pedido</button>
+            }
+          </div>
+        </div>
       }
-      <button type="button" class="boton" (click)="nuevoPedido()">Hacer otro pedido</button>
     </div>
-  } @else {
+  }
+
+  @if (pedidosActivos().length < 3) {
     <form class="formulario" [formGroup]="form" (ngSubmit)="confirmarPedido()" novalidate>
       <h2>Datos de entrega</h2>
 
@@ -120,11 +139,14 @@
       <button type="submit" class="boton" [disabled]="form.invalid || !pedidoService.hayPlatos() || enviando()">
         {{ enviando() ? 'Calculando distancia...' : 'Confirmar pedido' }}
       </button>
+      <small class="ayuda-limite">Puedes tener hasta 3 pedidos activos a la vez.</small>
     </form>
+  } @else {
+    <p class="limite">Ya tienes 3 pedidos activos. Recoge uno para hacer otro.</p>
   }
 
   <section class="mapa" aria-labelledby="titulo-mapa">
-    <h2 id="titulo-mapa">Cobertura en Manizales</h2>
+    <h2 id="titulo-mapa">Ubicación de la sede del restaurante</h2>
     <iframe
       title="Mapa de Manizales con la ubicación del restaurante"
       src="https://www.openstreetmap.org/export/embed.html?bbox=-75.530,5.030,-75.450,5.090&layer=mapnik&marker=5.0562,-75.4898"

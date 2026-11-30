@@ -1,5 +1,5 @@
 
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { UbicacionService } from '../../servicios/ubicacion.service';
 import { Coordenadas, RESTAURANTE } from '../../modelos/restaurante';
@@ -25,6 +25,16 @@ export class Ubicacion {
 
   // Indica si se esta buscando la ubicacion
   cargando = signal<boolean>(false);
+
+  // Enlace con la ruta entre el usuario y el restaurante
+  rutaUrl = computed(() => {
+    const posicion = this.coordenadas();
+    if (!posicion) {
+      return '';
+    }
+    const ruta = `${posicion.lat},${posicion.lng};${RESTAURANTE.lat},${RESTAURANTE.lng}`;
+    return `https://www.openstreetmap.org/directions?engine=fossgis_osrm_foot&route=${encodeURIComponent(ruta)}`;
+  });
 
   // Obtiene la ubicacion y calcula la distancia
   async obtenerUbicacion() {

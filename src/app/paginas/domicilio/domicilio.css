@@ -233,3 +233,13 @@ input:focus-visible {
   border: 0;
   border-radius: 8px;
 }
+
+.seguimiento{margin-top:16px;padding:14px;border:2px solid var(--color-cafe);border-radius:12px;background:var(--color-blanco)}
+.seguimiento h3{margin:0;font-family:var(--fuente-domicilio)}
+.pasos{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.paso{padding:4px 10px;border-radius:999px;background:#eee;font-size:.85rem}
+.paso.activo{background:var(--color-naranja);font-weight:700}
+.temporizador{margin:0 0 4px;font-weight:700}
+.pedidos-activos{display:grid;gap:4px}
+.limite,.ayuda-limite{color:var(--color-cafe)}
+.ayuda-limite{margin-top:8px}
